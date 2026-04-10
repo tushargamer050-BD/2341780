@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FCU - FC Unstoppable | Pro Fan Hub</title>
+    
+    <!-- 
+        =========================================
+        CORE PROJECT CONFIGURATION & LIBRARIES
+        =========================================
+    -->
+    <!-- Firebase Legacy SDK (Compatible with your setup) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+    
+    <!-- Design Frameworks -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 
+           --- CUSTOM CSS PROPERTIES ---
+           Defining a consistent professional theme for FC Unstoppable 
+        */
+        :root {
+            --fcu-red: #e61e2b;
+            --fcu-red-glow: rgba(230, 30, 43, 0.4);
+            --fcu-bg: #050505;
+            --fcu-card: #111111;
+            --fcu-text: #ffffff;
+            --fcu-border: rgba(255,255,255,0.08);
+            --fcu-glass: rgba(17, 17, 17, 0.7);
+        }
+
+        /* --- LOADING SCREEN ANIMATION --- */
+        #fcu-loader {
+            position: fixed;
+            inset: 0;
+            background: #000000;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.8s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        .loader-content {
+            text-align: center;
+            animation: fadeIn 1s ease-out;
+        }
+
+        .loader-circle {
+            width: 80px;
+            height: 80px;
+            border: 3px solid rgba(230, 30, 43, 0.1);
+            border-top: 3px solid var(--fcu-red);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+            box-shadow: 0 0 15px var(--fcu-red-glow);
+        }
+
+        .welcome-msg {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            letter-spacing: 5px;
+            color: white;
+            text-transform: uppercase;
+            font-weight: 900;
+        }
+
+        .welcome-msg span {
+            color: var(--fcu-red);
+            display: block;
+            font-size: 2rem;
+            margin-top: 10px;
+            text-shadow: 0 0 20px rgba(230, 30, 43, 0.6);
+            animation: pulseGlow 2s infinite;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+
+        .loader-hidden {
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(1.1);
+        }
+
+        /* --- THEME MODES --- */
+        .light-theme {
+            --fcu-bg: #f4f4f5;
+            --fcu-card: #ffffff;
+            --fcu-text: #09090b;
+            --fcu-border: rgba(0,0,0,0.1);
+            --fcu-glass: rgba(255, 255, 255, 0.8);
+        }
+
+        body { 
+            background-color: var(--fcu-bg); 
+            color: var(--fcu-text); 
+            font-family: 'Inter', sans-serif; 
+            transition: background-color 0.4s ease, color 0.4s ease;
+            overflow-x: hidden;
+        }
+
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .glass { background: var(--fcu-card); border: 1px solid var(--fcu-border); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--fcu-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--fcu-red); border-radius: 10px; }
+
+        /* News Ticker Animation */
+        @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        .news-ticker { animation: marquee 25s linear infinite; white-space: nowrap; }
+        
+        .tab-active { border-bottom: 3px solid var(--fcu-red); color: var(--fcu-red); }
+        
+        /* Match Card Hover Effects */
+        .match-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid var(--fcu-border);
+        }
+        .match-card:hover { 
+            transform: translateY(-5px);
+            border-color: var(--fcu-red);
+            box-shadow: 0 10px 30px rgba(230, 30, 43, 0.15);
+        }
+
+        /* Settings Drawer Animation */
+        #settingsDrawer {
+            position: fixed; top: 0; right: -350px; width: 320px; height: 100vh;
+            background: var(--fcu-card); z-index: 1100; transition: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-left: 1px solid var(--fcu-border); padding: 30px;
+        }
+        #settingsDrawer.open { transform: translateX(-350px); }
+
+        /* Floating Chat Button */
+        .chat-btn { 
+            position: fixed; bottom: 30px; right: 30px; 
+            width: 65px; height: 65px; 
+            background: var(--fcu-red); 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 100; 
+            cursor: pointer; 
+            box-shadow: 0 10px 25px rgba(230, 30, 43, 0.4);
+            animation: bounce 2s infinite; 
+        }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-10px);} 60% {transform: translateY(-5px);} }
+
+        /* Chat Media Enhancements */
+        .msg-image { max-width: 250px; border-radius: 15px; cursor: pointer; margin-top: 8px; border: 2px solid var(--fcu-border); transition: 0.3s; }
+        .msg-image:hover { transform: scale(1.02); }
+        .recording-active { background: #e61e2b !important; color: white !important; animation: pulseRecord 1.5s infinite; }
+        @keyframes pulseRecord { 0% { box-shadow: 0 0 0 0 rgba(230, 30, 43, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(230, 30, 43, 0); } 100% { box-shadow: 0 0 0 0 rgba(230, 30, 43, 0); } }
+        
+        audio { height: 35px; border-radius: 10px; }
+        audio::-webkit-media-controls-panel { background-color: #1a1a1a; }
+        audio::-webkit-media-controls-current-time-display,
+        audio::-webkit-media-controls-time-remaining-display { color: #ffffff; }
+
+        .loading-dots:after { content: '.'; animation: dots 1.5s steps(5, end) infinite;}
+        @keyframes dots { 0%, 20% { color: rgba(0,0,0,0); text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0); } 40% { color: var(--fcu-red); text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0); } 60% { text-shadow: .25em 0 0 var(--fcu-red), .5em 0 0 rgba(0,0,0,0); } 80%, 100% { text-shadow: .25em 0 0 var(--fcu-red), .5em 0 0 var(--fcu-red); } }
+        
+        /* Smooth Sections */
+        section { scroll-margin-top: 80px; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Loading Screen -->
+    <div id="fcu-loader">
+        <div class="loader-content">
+            <div class="loader-circle"></div>
+            <h1 class="welcome-msg">Welcome To <span>FC Unstoppable</span></h1>
+            <p class="text-[8px] text-gray-500 uppercase tracking-[0.5em] mt-4">Initializing Fan Portal...</p>
+        </div>
+    </div>
+
+    <!-- Live News Ticker -->
+    <div class="bg-red-600 text-white py-2 overflow-hidden z-[1001] relative border-b border-black/10">
+        <div class="news-ticker font-bold text-[10px] uppercase tracking-tighter">
+            Next Match: FC Unstoppable vs Red Hawks - Saturday 4:00 PM • New Player Signing: Alex Smith joins the squad! • Fan Poll is now Live! • Club Shop: Get your 24/25 Jersey now with 20% discount! • Membership: Join the Elite Fan Club for exclusive content!
+        </div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="sticky top-0 w-full z-[900] glass py-3 px-6 flex justify-between items-center">
+        <div class="flex items-center gap-3 group cursor-pointer">
+            <div class="relative">
+                <img src="https://i.postimg.cc/pTR3CVwd/IMG_20260407_071159_977.jpg" class="w-10 h-10 rounded-full border-2 border-red-600 group-hover:rotate-12 transition-transform duration-500">
+                <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-black rounded-full"></div>
+            </div>
+            <span class="font-orbitron text-xl font-black">FC<span class="text-red-600">U</span></span>
+        </div>
+        
+        <div class="hidden lg:flex gap-10 font-bold uppercase text-[10px] tracking-widest">
+            <a href="#home" class="hover:text-red-600 transition flex items-center gap-2"><i data-lucide="home" class="w-3 h-3"></i> Home</a>
+            <a href="#matches" class="hover:text-red-600 transition flex items-center gap-2"><i data-lucide="calendar" class="w-3 h-3"></i> Matches</a>
+            <a href="#squad" class="hover:text-red-600 transition flex items-center gap-2"><i data-lucide="users" class="w-3 h-3"></i> Squad</a>
+            <a href="#stats" class="hover:text-red-600 transition flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-3 h-3"></i> Stats</a>
+            <a href="#videos" class="hover:text-red-600 transition flex items-center gap-2"><i data-lucide="play-circle" class="w-3 h-3"></i> Media</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <button onclick="toggleSettings()" class="p-2 hover:bg-white/5 rounded-full transition"><i data-lucide="settings" class="w-5 h-5"></i></button>
+            <button onclick="toggleChat()" class="bg-red-600 text-white px-6 py-2 rounded-full text-[10px] font-bold font-orbitron hover:bg-red-700 transition shadow-lg shadow-red-600/20">ARENA CHAT</button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header id="home" class="relative h-[85vh] flex items-center justify-center overflow-hidden">
+        <img src="https://i.postimg.cc/SQ61Vzqh/IMG_20260406_032004_510.jpg" class="absolute inset-0 w-full h-full object-cover opacity-50 scale-105">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-[#050505]/60"></div>
+        <div class="relative z-10 text-center px-6">
+            <div class="inline-block bg-red-600 text-white text-[10px] px-4 py-1 rounded-full font-black mb-6 animate-pulse">EST. 2024</div>
+            <h1 class="text-7xl md:text-[12rem] font-black font-orbitron leading-none tracking-tighter">UNSTOPPABLE</h1>
+            <p class="text-red-600 font-bold tracking-[0.8em] text-sm md:text-2xl mt-4 italic uppercase">Defeat is not an option</p>
+            
+            <div class="mt-12 flex flex-wrap gap-4 justify-center">
+                <button class="bg-white text-black px-10 py-4 rounded-full font-black text-xs uppercase hover:bg-red-600 hover:text-white transition-all transform hover:scale-105">Watch Latest Highlights</button>
+                <button class="glass px-10 py-4 rounded-full font-black text-xs uppercase hover:bg-white hover:text-black transition-all transform hover:scale-105">Club Philosophy</button>
+            </div>
+        </div>
+        
+        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce">
+            <i data-lucide="chevron-down" class="text-red-600 w-8 h-8"></i>
+        </div>
+    </header>
+
+    <!-- Match Schedule Section -->
+    <section id="matches" class="py-24 px-6 max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-4">
+            <div>
+                <span class="text-red-600 font-black tracking-widest text-xs uppercase">The Battlefield</span>
+                <h3 class="text-5xl font-black font-orbitron uppercase italic mt-2">Match Schedule</h3>
+                <div class="h-1.5 w-24 bg-red-600 mt-4 rounded-full"></div>
+            </div>
+            <div class="flex gap-2">
+                <button class="px-6 py-2 bg-red-600 text-[10px] font-black uppercase rounded-full">Upcoming</button>
+                <button class="px-6 py-2 glass text-[10px] font-black uppercase rounded-full opacity-50">Results</button>
+            </div>
+        </div>
+        
+        <div id="matchGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
+            <div class="col-span-full flex flex-col items-center py-20 opacity-20">
+                <i data-lucide="loader-2" class="w-10 h-10 animate-spin mb-4"></i>
+                <p class="font-orbitron tracking-widest uppercase text-sm">Synchronizing Fixtures...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats & Poll Section -->
+    <section id="stats" class="py-24 bg-zinc-950 border-y border-white/5 px-6">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16">
+            <div class="glass p-10 rounded-[3rem] relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-10 opacity-5">
+                    <i data-lucide="award" class="w-40 h-40"></i>
+                </div>
+                <h3 class="text-3xl font-black font-orbitron mb-10 uppercase italic flex items-center gap-3">
+                    <i data-lucide="trophy" class="text-yellow-500 w-8 h-8"></i> Top Scorers
+                </h3>
+                <div class="space-y-6" id="statsContainer"></div>
+            </div>
+
+            <div class="glass p-10 rounded-[3rem] border-red-600/30 border-2 bg-gradient-to-br from-red-600/5 to-transparent">
+                <div class="flex justify-between items-start mb-8">
+                    <div>
+                        <h3 class="text-3xl font-black font-orbitron uppercase italic">Fan Poll</h3>
+                        <p class="text-gray-400 text-[10px] mt-2 uppercase tracking-[0.3em] font-bold">Your Voice Matters</p>
+                    </div>
+                    <div class="bg-red-600 p-3 rounded-2xl shadow-lg shadow-red-600/30">
+                        <i data-lucide="vote" class="w-6 h-6 text-white"></i>
+                    </div>
+                </div>
+                <p class="text-lg font-bold mb-8 text-white/90">Who was the Man of the Match (MOTM) in our last victory?</p>
+                <div class="space-y-4" id="pollContainer">
+                    <button onclick="submitVote('player1')" class="w-full p-5 rounded-2xl glass border-white/10 hover:border-red-600 transition-all flex justify-between items-center group overflow-hidden relative">
+                        <span class="font-bold text-sm uppercase z-10">Striker One (The Finisher)</span>
+                        <span class="text-xs font-black bg-white/5 px-3 py-1 rounded-lg z-10" id="votePerc1">45%</span>
+                    </button>
+                    <button onclick="submitVote('player2')" class="w-full p-5 rounded-2xl glass border-white/10 hover:border-red-600 transition-all flex justify-between items-center group overflow-hidden relative">
+                        <span class="font-bold text-sm uppercase z-10">Wing King (Speedster)</span>
+                        <span class="text-xs font-black bg-white/5 px-3 py-1 rounded-lg z-10" id="votePerc2">55%</span>
+                    </button>
+                </div>
+                <p class="text-[9px] text-gray-500 mt-6 uppercase text-center font-bold">Poll ends in 24 hours.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Squad Section -->
+    <section id="squad" class="py-32 px-6">
+        <div class="max-w-7xl mx-auto text-center mb-20">
+            <span class="text-red-600 font-black tracking-widest text-xs uppercase bg-red-600/10 px-4 py-1 rounded-full">The Warriors</span>
+            <h3 class="text-6xl font-black font-orbitron uppercase italic mt-4">Active Squad</h3>
+        </div>
+        <div id="playerGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 max-w-7xl mx-auto"></div>
+    </section>
+
+    <!-- Media Section -->
+    <section id="videos" class="py-32 bg-zinc-950 px-6 border-t border-white/5">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex items-center gap-4 mb-16">
+                <div class="w-2 h-12 bg-red-600 rounded-full"></div>
+                <h3 class="text-4xl font-black font-orbitron uppercase italic">Fan Content & Highlights</h3>
+            </div>
+            <div id="videoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10"></div>
+        </div>
+    </section>
+
+    <!-- Fullscreen Chat Overlay -->
+    <div id="chatOverlay" class="fixed inset-0 z-[1000] bg-black hidden flex flex-col animate-fade-in">
+        <div class="p-5 glass flex justify-between items-center border-b border-red-600/20">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-red-600 flex items-center justify-center shadow-lg"><i data-lucide="message-square" class="text-white"></i></div>
+                <div>
+                    <h3 class="font-orbitron font-black uppercase text-sm tracking-widest">Fan Arena Chat</h3>
+                    <p class="text-[9px] text-green-500 font-bold uppercase tracking-widest">Live Content Sharing</p>
+                </div>
+            </div>
+            <button onclick="toggleChat()" class="p-3 bg-white/5 rounded-2xl"><i data-lucide="x"></i></button>
+        </div>
+        
+        <div id="chatMessages" class="flex-1 overflow-y-auto p-8 space-y-8 scroll-smooth"></div>
+
+        <div class="p-6 glass border-t border-white/5">
+            <div id="uploadStatus" class="hidden text-[9px] uppercase font-black text-red-600 px-4 mb-3 loading-dots">Uploading Media Content</div>
+            <div class="flex gap-3 items-center max-w-5xl mx-auto">
+                <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(this)">
+                <button onclick="document.getElementById('imageInput').click()" class="p-4 bg-white/5 rounded-2xl"><i data-lucide="image" class="w-5 h-5"></i></button>
+                <button id="voiceBtn" onmousedown="startRecording()" onmouseup="stopRecording()" class="p-4 bg-white/5 rounded-2xl"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                <input id="chatInput" type="text" placeholder="Share your thoughts..." class="flex-1 bg-white/5 p-4 rounded-2xl outline-none border border-white/5 text-sm">
+                <button onclick="sendText()" class="bg-red-600 p-4 rounded-2xl"><i data-lucide="send" class="text-white w-5 h-5"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Drawer -->
+    <div id="settingsDrawer">
+        <div class="flex justify-between items-center mb-12">
+            <h3 class="font-orbitron font-black text-2xl uppercase italic">Dashboard</h3>
+            <button onclick="toggleSettings()" class="p-2 hover:bg-white/5 rounded-xl"><i data-lucide="x"></i></button>
+        </div>
+        <div class="space-y-8">
+            <div class="flex justify-between items-center p-5 glass rounded-[2rem]">
+                <span class="text-xs font-bold uppercase tracking-widest">Dark Visuals</span>
+                <button onclick="toggleTheme()" id="themeBtn" class="w-14 h-7 bg-red-600 rounded-full relative p-1 transition-all">
+                    <div id="themeCircle" class="w-5 h-5 bg-white rounded-full absolute top-1 left-1 transition-all shadow-md"></div>
+                </button>
+            </div>
+            <div id="activeProfile" class="p-6 glass rounded-[2rem]"></div>
+            <button onclick="localStorage.clear(); location.reload();" class="w-full py-4 text-[10px] font-black uppercase text-red-600 border border-red-600/20 rounded-2xl mt-6">Logout Account</button>
+        </div>
+    </div>
+
+    <!-- User Setup Modal -->
+    <div id="userModal" class="fixed inset-0 z-[2000] bg-black flex items-center justify-center p-6 hidden">
+        <div class="glass p-12 rounded-[3.5rem] w-full max-w-lg text-center border-red-600/30 border-2">
+            <h2 class="text-4xl font-orbitron font-black mb-2 italic">FAN ACCESS</h2>
+            <p class="text-gray-500 text-[10px] mb-10 uppercase tracking-[0.4em]">Set your identity to enter the portal</p>
+            <div class="w-32 h-32 bg-zinc-900 rounded-3xl mx-auto mb-10 relative group border-2 border-red-600 p-1">
+                <img id="avatarPreview" src="https://i.postimg.cc/pTR3CVwd/IMG_20260407_071159_977.jpg" class="w-full h-full rounded-2xl object-cover">
+                <input type="file" id="avatarFile" class="hidden" onchange="previewAvatar(this)">
+                <div onclick="document.getElementById('avatarFile').click()" class="absolute inset-0 bg-black/70 rounded-2xl flex items-center justify-center cursor-pointer opacity-0 group-hover:opacity-100 transition-all">
+                    <i data-lucide="camera" class="w-8 h-8 text-white"></i>
+                </div>
+            </div>
+            <input id="userName" type="text" placeholder="Your Fan Name..." class="w-full bg-white/5 p-5 rounded-2xl mb-8 text-center outline-none border-2 border-white/5 focus:border-red-600 font-bold text-lg">
+            <button onclick="saveUser()" class="w-full bg-red-600 py-5 rounded-2xl font-black font-orbitron text-white tracking-widest uppercase shadow-lg shadow-red-600/30">JOIN THE ARENA</button>
+        </div>
+    </div>
+
+    <div class="chat-btn group" onclick="toggleChat()">
+        <i data-lucide="message-circle" class="text-white w-8 h-8 group-hover:scale-110 transition-transform"></i>
+    </div>
+
+    <!-- 
+        =========================================
+        CORE LOGIC & FIREBASE INTEGRATION
+        =========================================
+    -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyD2Mhc5czhF1bKJr1-5enJLU3Sz_9uxBEM",
+            authDomain: "fc-unstoppable.firebaseapp.com",
+            databaseURL: "https://fc-unstoppable-default-rtdb.firebaseio.com",
+            projectId: "fc-unstoppable",
+            storageBucket: "fc-unstoppable.appspot.com",
+            messagingSenderId: "441521246052",
+            appId: "1:441521246052:web:4b2b348571798054f9b471"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const storage = firebase.storage();
+
+        // --- GLOBAL STATE ---
+        let lastMessageCount = 0; // For Sound Logic
+        let mediaRecorder;
+        let audioChunks = [];
+        const msgSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3');
+
+        function init() {
+            lucide.createIcons();
+            const savedUser = localStorage.getItem('fcu_user');
+            if(!savedUser) {
+                document.getElementById('userModal').classList.remove('hidden');
+            } else {
+                const user = JSON.parse(savedUser);
+                document.getElementById('activeProfile').innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <img src="${user.img}" class="w-12 h-12 rounded-xl object-cover border-2 border-red-600">
+                        <div>
+                            <span class="font-black text-sm uppercase block">${user.name}</span>
+                            <span class="text-[9px] text-gray-500 font-bold uppercase">Pro Supporter</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            loadMatches();
+            loadSquad();
+            loadVideos();
+            loadChat();
+            loadStats();
+
+            setTimeout(() => {
+                document.getElementById('fcu-loader').classList.add('loader-hidden');
+            }, 3000);
+        }
+
+        // --- SOUND LOGIC ---
+        function playMessageSound() {
+            msgSound.play().catch(e => console.log("User interaction needed for audio"));
+        }
+
+        // --- DYNAMIC DATA LOADERS ---
+        function loadMatches() {
+            db.ref('matches').on('value', snap => {
+                const data = snap.val();
+                if(!data) return;
+                const matches = Object.values(data);
+                document.getElementById('matchGrid').innerHTML = matches.map(m => `
+                    <div class="glass p-8 rounded-[2.5rem] match-card relative overflow-hidden group">
+                        <div class="flex items-center justify-between mb-8">
+                            <span class="bg-red-600 text-[9px] font-black px-3 py-1 rounded-full uppercase">${m.league || 'League'}</span>
+                            <span class="text-[10px] font-black text-gray-500 uppercase">${m.date || 'TBD'}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-6 mb-8">
+                            <div class="flex flex-col items-center flex-1">
+                                <img src="${m.homeLogo || 'https://i.postimg.cc/pTR3CVwd/IMG_20260407_071159_977.jpg'}" class="w-16 h-16 rounded-full mb-4">
+                                <span class="font-black text-[10px] uppercase">${m.homeTeam}</span>
+                            </div>
+                            <div class="text-3xl font-black font-orbitron text-red-600 italic">VS</div>
+                            <div class="flex flex-col items-center flex-1">
+                                <img src="${m.awayLogo || 'https://i.postimg.cc/mD8N05B0/placeholder.png'}" class="w-16 h-16 rounded-full mb-4">
+                                <span class="font-black text-[10px] uppercase">${m.awayTeam}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+            });
+        }
+
+        function loadChat() {
+            db.ref('chat').limitToLast(50).on('value', snap => {
+                const messages = snap.val();
+                if(!messages) return;
+                
+                const msgArray = Object.values(messages);
+                const container = document.getElementById('chatMessages');
+                const user = JSON.parse(localStorage.getItem('fcu_user')) || {};
+                
+                // Sound Trigger: Only play if new message added and it's NOT from me
+                if(msgArray.length > lastMessageCount) {
+                    const latestMsg = msgArray[msgArray.length - 1];
+                    if(latestMsg.user !== user.name && lastMessageCount !== 0) {
+                        playMessageSound();
+                    }
+                }
+                lastMessageCount = msgArray.length;
+
+                container.innerHTML = msgArray.map(m => {
+                    const isMe = m.user === user.name;
+                    let content = m.type === 'image' ? `<img src="${m.content}" class="msg-image">` : 
+                                  m.type === 'voice' ? `<audio controls src="${m.content}"></audio>` : 
+                                  `<p class="text-sm font-medium">${m.content}</p>`;
+
+                    return `
+                        <div class="flex gap-4 ${isMe ? 'flex-row-reverse' : ''}">
+                            <img src="${m.img}" class="w-10 h-10 rounded-2xl border-2 border-red-600 object-cover">
+                            <div class="${isMe ? 'items-end' : 'items-start'} flex flex-col max-w-[80%]">
+                                <p class="text-[9px] font-black uppercase text-gray-500 mb-1">${m.user}</p>
+                                <div class="${isMe ? 'bg-red-600' : 'glass'} p-4 rounded-2xl">${content}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                container.scrollTop = container.scrollHeight;
+                lucide.createIcons();
+            });
+        }
+
+        function sendText() {
+            const input = document.getElementById('chatInput');
+            const user = JSON.parse(localStorage.getItem('fcu_user'));
+            if(!input.value.trim() || !user) return;
+            db.ref('chat').push({ 
+                user: user.name, img: user.img, content: input.value, type: 'text', timestamp: Date.now() 
+            });
+            input.value = '';
+        }
+
+        async function handleImageUpload(input) {
+            const file = input.files[0];
+            const user = JSON.parse(localStorage.getItem('fcu_user'));
+            if(!file || !user) return;
+            document.getElementById('uploadStatus').classList.remove('hidden');
+            const ref = storage.ref(`chat/${Date.now()}_${file.name}`);
+            await ref.put(file);
+            const url = await ref.getDownloadURL();
+            db.ref('chat').push({ user: user.name, img: user.img, content: url, type: 'image', timestamp: Date.now() });
+            document.getElementById('uploadStatus').classList.add('hidden');
+        }
+
+        function loadSquad() {
+            db.ref('players').on('value', snap => {
+                const data = snap.val();
+                if(!data) return;
+                document.getElementById('playerGrid').innerHTML = Object.values(data).map(p => `
+                    <div class="glass p-4 rounded-[2.5rem] text-center group">
+                        <div class="h-64 rounded-[2rem] overflow-hidden mb-4"><img src="${p.img}" class="w-full h-full object-cover"></div>
+                        <h4 class="font-black uppercase text-sm">${p.name}</h4>
+                        <p class="text-[9px] text-red-600 font-black uppercase tracking-widest">${p.position}</p>
+                    </div>
+                `).join('');
+            });
+        }
+
+        function loadStats() {
+            db.ref('stats').on('value', snap => {
+                const data = snap.val();
+                if(!data) return;
+                const scorers = Object.values(data).sort((a,b) => b.goals - a.goals);
+                document.getElementById('statsContainer').innerHTML = scorers.map((s, idx) => `
+                    <div class="flex justify-between items-center p-4 bg-white/5 rounded-2xl">
+                        <span class="font-black text-red-600">0${idx+1}</span>
+                        <span class="font-black text-xs uppercase">${s.name}</span>
+                        <span class="font-black text-lg">${s.goals} G</span>
+                    </div>
+                `).join('');
+            });
+        }
+
+        function loadVideos() {
+            db.ref('videos').on('value', snap => {
+                const data = snap.val();
+                if(!data) return;
+                document.getElementById('videoGrid').innerHTML = Object.values(data).map(v => `
+                    <div class="glass rounded-[2.5rem] overflow-hidden">
+                        <video class="w-full h-48 object-cover" poster="${v.thumb}"><source src="${v.url}"></video>
+                        <div class="p-6"><h4 class="font-black text-sm uppercase">${v.title}</h4></div>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+            });
+        }
+
+        // --- INTERFACE UTILS ---
+        function toggleChat() { 
+            document.getElementById('chatOverlay').classList.toggle('hidden'); 
+            const box = document.getElementById('chatMessages');
+            box.scrollTop = box.scrollHeight;
+        }
+        function toggleSettings() { document.getElementById('settingsDrawer').classList.toggle('open'); }
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            const circle = document.getElementById('themeCircle');
+            circle.style.left = document.body.classList.contains('light-theme') ? 'auto' : '4px';
+            circle.style.right = document.body.classList.contains('light-theme') ? '4px' : 'auto';
+        }
+        function saveUser() {
+            const name = document.getElementById('userName').value.trim();
+            const img = document.getElementById('avatarPreview').src;
+            if(name.length < 3) return alert("Min 3 characters");
+            localStorage.setItem('fcu_user', JSON.stringify({name, img}));
+            location.reload();
+        }
+        function previewAvatar(input) {
+            const reader = new FileReader();
+            reader.onload = e => document.getElementById('avatarPreview').src = e.target.result;
+            if(input.files[0]) reader.readAsDataURL(input.files[0]);
+        }
+
+        // --- VOICE LOGIC ---
+        async function startRecording() {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+            audioChunks = [];
+            mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+            mediaRecorder.onstop = async () => {
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                const ref = storage.ref(`voice/${Date.now()}.webm`);
+                await ref.put(blob);
+                const url = await ref.getDownloadURL();
+                const user = JSON.parse(localStorage.getItem('fcu_user'));
+                db.ref('chat').push({ user: user.name, img: user.img, content: url, type: 'voice', timestamp: Date.now() });
+            };
+            mediaRecorder.start();
+            document.getElementById('voiceBtn').classList.add('recording-active');
+        }
+        function stopRecording() {
+            if(mediaRecorder) mediaRecorder.stop();
+            document.getElementById('voiceBtn').classList.remove('recording-active');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
